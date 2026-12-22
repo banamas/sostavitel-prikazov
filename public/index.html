@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Составитель приказов</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <i class="mark"></i>
+    <h1>Составитель приказов</h1>
+    <form id="gLogin" hidden>
+      <p>КУАМ. Войдите под своей учётной записью.</p>
+      <label class="fld"><span>Логин</span><input type="text" id="l_login" autocomplete="username" required></label>
+      <label class="fld"><span>Пароль</span><input type="password" id="l_pass" autocomplete="current-password" required></label>
+      <button class="btn pri">Войти</button>
+    </form>
+    <form id="gSetup" hidden>
+      <p>Первый запуск. Создайте администратора: он добавит сотрудников и заполнит реквизиты университета.</p>
+      <label class="fld"><span>Фамилия и имя</span><input type="text" id="g_name" required></label>
+      <label class="fld"><span>Логин</span><input type="text" id="g_login" autocomplete="username" required></label>
+      <label class="fld"><span>Пароль, от 8 символов</span><input type="password" id="g_pass" autocomplete="new-password" required></label>
+      <label class="fld"><span>Пароль ещё раз</span><input type="password" id="g_pass2" autocomplete="new-password" required></label>
+      <button class="btn pri">Начать работу</button>
+    </form>
+    <p id="gRemote" hidden>Программа ещё не настроена. Первую настройку выполняют на компьютере, где она установлена.</p>
+    <div id="gNote" role="alert"></div>
+  </div>
+</div>
+
+<header class="top">
+  <button type="button" class="brand tab" data-view="journal"><i class="mark"></i>Составитель приказов</button>
+  <span class="sp"></span>
+  <span class="busy" id="busy" hidden><i class="spin"></i><span id="busyText"></span><button class="link" id="stopBtn" type="button">Остановить</button></span>
+  <details class="mn" id="menu"><summary>Меню</summary><div>
+    <button type="button" class="btn tab" data-view="journal">Приказы</button>
+    <button type="button" class="btn tab" data-view="students">Студенты</button>
+    <button type="button" class="btn tab" data-view="admin" hidden>Управление</button>
+    <div class="who"><span id="meName"></span><small id="meRole"></small></div>
+    <button type="button" class="btn" id="aiPill"><i class="dot"></i><span id="aiText">ИИ: проверка…</span></button>
+    <button type="button" class="btn" id="passBtn">Сменить пароль</button>
+    <button type="button" class="btn" id="logout">Выйти</button>
+  </div></details>
+</header>
+
+<main class="main" id="viewOrder" hidden>
+  <section class="work" id="work">
+    <div id="orderHead"></div>
+    <div id="agentCard">
+      <div class="thread" id="thread"></div>
+      <div class="files" id="files"></div>
+      <div class="ask"><textarea id="agentIn" rows="1" aria-label="Описание приказа"></textarea><button class="btn pri" id="agentGo" type="button">Составить</button></div>
+      <input type="file" id="fileIn" accept=".docx,.txt" multiple hidden>
+      <button class="link" id="attachBtn" type="button">Приложить заявление</button>
+    </div>
+    <div id="formArea"></div>
+  </section>
+  <section class="stage" id="stage">
+    <div class="toolbar">
+      <div class="doc-state" id="docState"></div>
+      <span class="sp"></span>
+      <button class="btn" id="dlBtn" type="button">Скачать Word</button>
+      <span id="actMain"></span>
+      <details class="mn"><summary>Ещё</summary><div>
+        <button class="btn" id="prBtn" type="button">Печать или PDF</button>
+        <button class="btn" id="cpBtn" type="button">Скопировать текст</button>
+        <button class="btn" id="kzBtn" type="button" hidden>Перевести на казахский</button>
+        <span id="actMore"></span>
+      </div></details>
+    </div>
+    <div class="banner" id="manualBanner" hidden>
+      <span>Текст исправлен вручную, поля больше не меняют документ.</span>
+      <button class="link" type="button" data-act="rebuild">Собрать заново из полей</button>
+    </div>
+    <div class="scroll" id="scroll"><div class="sheet-wrap" id="wrap"><div class="page" id="page" lang="ru" spellcheck="true"></div></div></div>
+  </section>
+  <input type="file" id="scanIn" accept=".pdf,.jpg,.jpeg,.png" hidden>
+</main>
+
+<main class="journal" id="viewJournal"><div>
+  <div class="head"><h1>Приказы</h1><span class="sp"></span><button class="btn pri" id="newBtn" type="button">Новый приказ</button><details class="mn"><summary>Ещё</summary><div><button class="btn" id="jCsv" type="button">Скачать журнал в Excel</button></div></details></div>
+  <button type="button" class="link wait" id="jCount" hidden></button>
+  <div class="find"><input type="text" id="jSearch" aria-label="Поиск по журналу" placeholder="Найти по номеру, фамилии или виду приказа">
+    <select id="jShow" aria-label="Какие приказы показать"><option value="">Все приказы</option><option value="status:draft">Черновики</option><option value="status:review">На согласовании</option><option value="status:signed">Подписанные</option><option value="cat:stud">Об обучающихся</option><option value="cat:staff">По персоналу</option><option value="cat:main">По основной деятельности</option></select></div>
+  <div id="jBody"></div>
+</div></main>
+
+<main class="journal" id="viewStudents" hidden><div>
+  <div class="head"><h1>Студенты</h1><span class="mut" id="sTotal"></span><span class="sp"></span><button class="btn" id="sImport" type="button">Загрузить из Excel</button>
+    <details class="mn"><summary>Ещё</summary><div><button class="btn" id="sAdd" type="button">Добавить вручную</button><button class="btn" id="sCsv" type="button">Скачать в Excel</button></div></details>
+    <input type="file" id="impIn" accept=".xlsx,.csv" hidden></div>
+  <div class="find"><input type="text" id="sSearch" aria-label="Поиск студента" placeholder="Найти по фамилии или коду"></div>
+  <details class="det"><summary>Фильтры <span class="mut">курс, группа, программа, состояние</span></summary><div class="filters">
+    <select id="sCourse" aria-label="Курс"></select><select id="sGroup" aria-label="Группа"></select><select id="sProg" aria-label="Программа"></select>
+    <select id="sStatus" aria-label="Состояние"><option value="">Все состояния</option><option value="active">Обучаются</option><option value="leave">В академотпуске</option><option value="expelled">Отчислены</option><option value="graduated">Выпущены</option></select></div></details>
+  <div id="sBody"></div>
+</div></main>
+
+<main class="journal" id="viewAdmin" hidden><div>
+  <div class="head"><h1>Сотрудники</h1><span class="sp"></span><button class="btn pri" type="button" data-w="user">Добавить</button>
+    <details class="mn"><summary>Ещё</summary><div><button class="btn" type="button" data-w="settings">Реквизиты и настройки</button><a class="btn" href="/api/backup">Скачать копию базы</a></div></details></div>
+  <div id="uBody"></div>
+  <details class="det"><summary>Последние действия</summary><div class="log" id="aBody"></div></details>
+</div></main>
+</main>
+
+<datalist id="dlProg"></datalist><datalist id="dlGrp"></datalist>
+
+<dialog id="dlgSign" style="width:min(460px,94vw)"><form method="dialog">
+  <div class="dlg-h"><h3>Регистрация подписанного приказа</h3></div>
+  <div class="dlg-b"><p>После регистрации текст приказа изменить нельзя, а карточки студентов обновятся.</p>
+    <div class="grid"><label class="fld"><span>Номер</span><input type="text" id="sg_num" required></label><label class="fld"><span>Дата</span><input type="date" id="sg_date" required></label></div>
+    <div class="note" style="color:var(--err)" id="sg_warn"></div></div>
+  <div class="dlg-f"><span class="dlg-err" role="alert"></span><button class="btn" value="cancel" formnovalidate>Отмена</button><button class="btn pri" value="ok">Зарегистрировать</button></div>
+</form></dialog>
+
+<dialog id="dlgReturn" style="width:min(460px,94vw)"><form method="dialog">
+  <div class="dlg-h"><h3>Вернуть на доработку</h3></div>
+  <div class="dlg-b"><label class="fld"><span>Что исправить</span><textarea id="rt_text" rows="4" required></textarea></label></div>
+  <div class="dlg-f"><span class="dlg-err" role="alert"></span><button class="btn" value="cancel" formnovalidate>Отмена</button><button class="btn pri" value="ok">Вернуть</button></div>
+</form></dialog>
+
+<dialog id="dlgHistory"><form method="dialog"><div class="dlg-h"><h3 id="hsTitle"></h3><button class="icon-btn" value="cancel" title="Закрыть" data-ic="x"></button></div><div class="dlg-b" id="hsBody"></div></form></dialog>
+
+<dialog id="dlgCard" class="wide"><form method="dialog">
+  <div class="dlg-h"><h3 id="cdTitle"></h3><button class="icon-btn" value="cancel" formnovalidate title="Закрыть" data-ic="x"></button></div>
+  <div class="dlg-b"><div class="grid">
+    <label class="fld full"><span>Фамилия, имя, отчество <i class="req">*</i></span><input type="text" id="c_fio" required></label>
+    <label class="fld w4"><span>Код или ИИН</span><input type="text" id="c_code"></label>
+    <label class="fld w4"><span>Курс</span><input type="text" id="c_course" inputmode="numeric" maxlength="1"></label>
+    <label class="fld w4"><span>Группа</span><input type="text" id="c_grp" list="dlGrp"></label>
+    <label class="fld full"><span>Образовательная программа</span><input type="text" id="c_program" list="dlProg"></label>
+    <label class="fld"><span>Основа обучения</span><select id="c_funding"><option value=""></option><option>на платной основе</option><option>на основе государственного образовательного гранта</option><option>на основе гранта университета</option></select></label>
+    <label class="fld"><span>Форма обучения</span><input type="text" id="c_form"></label>
+    <label class="fld w4"><span>Уровень</span><select id="c_level"><option value=""></option><option>бакалавриат</option><option>магистратура</option><option>докторантура</option></select></label>
+    <label class="fld w4"><span>Язык обучения</span><input type="text" id="c_lang"></label>
+    <label class="fld w4"><span>Пол</span><select id="c_g"><option value=""></option><option value="m">мужской</option><option value="f">женский</option></select></label>
+    <label class="fld"><span>Состояние</span><select id="c_status"><option value="active">обучается</option><option value="leave">академический отпуск</option><option value="expelled">отчислен</option><option value="graduated">выпущен</option></select></label>
+    <label class="fld"><span>Отпуск до</span><input type="date" id="c_until"></label>
+  </div><div id="cdInfo"></div></div>
+  <div class="dlg-f"><span class="dlg-err" role="alert"></span><button class="btn" value="cancel" formnovalidate>Закрыть</button><button class="btn pri" id="cdSave" value="ok">Сохранить</button></div>
+</form></dialog>
+
+<dialog id="dlgPick" class="wide"><form method="dialog">
+  <div class="dlg-h"><h3>Выбрать из реестра</h3><button class="icon-btn" value="cancel" title="Закрыть" data-ic="x"></button></div>
+  <div class="dlg-b"><div class="filters">
+    <input type="search" id="kSearch" aria-label="Поиск" placeholder="ФИО или код"><select id="kCourse" aria-label="Курс"></select><select id="kGroup" aria-label="Группа"></select><select id="kProg" aria-label="Программа"></select>
+    <select id="kStatus" aria-label="Состояние"><option value="">Все состояния</option><option value="active">Обучаются</option><option value="leave">В академотпуске</option><option value="expelled">Отчислены</option></select></div>
+    <div class="pk-list" id="kBody"></div></div>
+  <div class="dlg-f"><button class="btn" type="button" data-w="pickAll">Отметить всех</button><span class="note" id="kCount" style="flex:1;align-self:center"></span><button class="btn" value="cancel">Отмена</button><button class="btn pri" value="ok">Добавить в приказ</button></div>
+</form></dialog>
+
+<dialog id="dlgImport" class="wide"><form method="dialog">
+  <div class="dlg-h"><h3>Загрузка: <span id="imName"></span></h3><button class="icon-btn" value="cancel" title="Закрыть" data-ic="x"></button></div>
+  <div class="dlg-b"><p>Проверьте, что колонки распознаны верно. Студенты, которые уже есть в реестре, обновятся; пустые ячейки ничего не стирают.</p><div class="grid" id="imMap"></div><div id="imInfo" style="margin-top:14px"></div></div>
+  <div class="dlg-f"><span class="dlg-err" role="alert"></span><button class="btn" value="cancel">Отмена</button><button class="btn pri" id="imOk" value="ok">Загрузить</button></div>
+</form></dialog>
+
+<dialog id="dlgUser"><form method="dialog">
+  <div class="dlg-h"><h3 id="usTitle"></h3><button class="icon-btn" value="cancel" formnovalidate title="Закрыть" data-ic="x"></button></div>
+  <div class="dlg-b"><div class="grid">
+    <label class="fld"><span>Фамилия и имя</span><input type="text" id="u_name" required></label><label class="fld"><span>Логин</span><input type="text" id="u_login" autocomplete="off" required></label>
+    <label class="fld"><span>Роль</span><select id="u_role"><option value="editor">Сотрудник: готовит приказы</option><option value="office">Канцелярия: регистрирует приказы</option><option value="admin">Администратор</option></select></label>
+    <label class="fld"><span id="u_passL"></span><input type="text" id="u_pass" autocomplete="off" placeholder="от 8 символов"></label></div>
+    <h4>Готовит приказы разделов</h4>
+    <label class="opt"><input type="checkbox" data-sec="stud"><span>Обучающиеся (и ведёт реестр студентов)</span></label><label class="opt"><input type="checkbox" data-sec="staff"><span>Персонал</span></label><label class="opt"><input type="checkbox" data-sec="main"><span>Основная деятельность</span></label>
+    <label class="opt" id="u_activeL"><input type="checkbox" id="u_active"><span>Может входить в программу</span></label></div>
+  <div class="dlg-f"><span class="dlg-err" role="alert"></span><button class="btn" value="cancel" formnovalidate>Отмена</button><button class="btn pri" value="ok">Сохранить</button></div>
+</form></dialog>
+
+<dialog id="dlgPass" style="width:min(420px,94vw)"><form method="dialog">
+  <div class="dlg-h"><h3>Смена пароля</h3></div>
+  <div class="dlg-b"><p id="pw_note"></p><label class="fld"><span>Текущий пароль</span><input type="password" id="pw_old" autocomplete="current-password" required></label>
+    <label class="fld" style="margin-top:10px"><span>Новый пароль, от 8 символов</span><input type="password" id="pw_new" autocomplete="new-password" required></label><label class="fld" style="margin-top:10px"><span>Новый пароль ещё раз</span><input type="password" id="pw_new2" autocomplete="new-password" required></label></div>
+  <div class="dlg-f"><span class="dlg-err" role="alert"></span><button class="btn" id="pw_cancel" value="cancel" formnovalidate>Отмена</button><button class="btn pri" value="ok">Сменить</button></div>
+</form></dialog>
+
+<dialog id="dlgSettings"><form method="dialog">
+  <div class="dlg-h"><h3>Реквизиты и настройки</h3><button class="icon-btn" value="cancel" title="Закрыть" data-ic="x"></button></div>
+  <div class="dlg-b">
+    <h4>Бланк: сверьте с настоящим</h4>
+    <div class="grid"><label class="fld full"><span>Название на русском</span><textarea id="s_nameRu" rows="2"></textarea></label><label class="fld full"><span>Название на казахском</span><textarea id="s_nameKz" rows="2"></textarea></label>
+      <label class="fld"><span>Город (рус.)</span><input type="text" id="s_cityRu"></label><label class="fld"><span>Город (каз.)</span><input type="text" id="s_cityKz"></label></div>
+    <label class="opt" style="margin-top:8px"><input type="checkbox" id="s_bilingual"><span>Двуязычная шапка бланка</span></label>
+    <h4>Подпись и согласование</h4>
+    <div class="grid"><label class="fld"><span>Должность подписанта</span><input type="text" id="s_signerPos"></label><label class="fld"><span>И.О. Фамилия подписанта</span><input type="text" id="s_signerName" placeholder="А.Б. Фамилия"></label>
+      <label class="fld full"><span>Лист согласования, по одной строке: Должность — И.О. Фамилия</span><textarea id="s_visas" rows="3"></textarea></label><label class="fld full"><span>Исполнитель, мелкой строкой внизу</span><input type="text" id="s_exec"></label></div>
+    <h4>Поручения по умолчанию</h4>
+    <div class="grid"><label class="fld full"><span>Контроль по приказам об обучающихся возложить на</span><input type="text" id="s_controlStud"></label>
+      <label class="fld w4"><span>Регистратор (кому)</span><input type="text" id="s_unit_reg"></label><label class="fld w4"><span>Бухгалтерия (кому)</span><input type="text" id="s_unit_acc"></label><label class="fld w4"><span>Кадры (кому)</span><input type="text" id="s_unit_hr"></label></div>
+    <h4>Окончания номеров</h4>
+    <div class="grid"><label class="fld w4"><span>Обучающиеся</span><input type="text" id="s_sfx_stud"></label><label class="fld w4"><span>Персонал</span><input type="text" id="s_sfx_staff"></label><label class="fld w4"><span>Основная деятельность</span><input type="text" id="s_sfx_main"></label></div>
+    <h4>Образовательные программы</h4>
+    <label class="fld"><span>По одной в строке. Они появятся в подсказках вместе с программами из реестра</span><textarea id="s_programs" rows="4" placeholder="6B06101 «Информационные системы»"></textarea></label>
+    <h4>Локальный ИИ</h4>
+    <div class="grid"><label class="fld w8"><span>Модель</span><select id="s_model"></select></label><label class="fld w4"><span>Контекст</span><select id="s_ctx"><option>4096</option><option>8192</option><option>16384</option></select></label></div><div class="note" id="s_aiNote"></div>
+  </div>
+  <div class="dlg-f"><span class="dlg-err" role="alert"></span><button class="btn" value="cancel">Отмена</button><button class="btn pri" value="ok">Сохранить</button></div>
+</form></dialog>
+
+<dialog id="dlgPaste"><form method="dialog">
+  <div class="dlg-h"><h3>Вставить список</h3><button class="icon-btn" value="cancel" title="Закрыть" data-ic="x"></button></div>
+  <div class="dlg-b"><p id="pasteHint"></p><textarea id="pasteIn" rows="10" aria-label="Список"></textarea></div>
+  <div class="dlg-f"><button class="btn" value="cancel">Отмена</button><button class="btn pri" value="ok">Добавить</button></div>
+</form></dialog>
+
+<dialog id="dlgConfirm" style="width:min(440px,94vw)"><form method="dialog">
+  <div class="dlg-h"><h3 id="cfTitle"></h3></div><div class="dlg-b"><p id="cfText" style="margin:0"></p></div>
+  <div class="dlg-f"><button class="btn" value="cancel">Отмена</button><button class="btn pri" id="cfOk" value="ok">Да</button></div>
+</form></dialog>
+
+<dialog id="dlgKz"><form method="dialog">
+  <div class="dlg-h"><h3>Черновик перевода на казахский</h3><button class="icon-btn" value="cancel" title="Закрыть" data-ic="x"></button></div>
+  <div class="dlg-b"><p class="note" style="margin:0 0 10px">Перевод делает локальная модель. Перед подписанием его обязательно проверяет переводчик.</p><textarea id="trOut" rows="14" lang="kk" aria-label="Перевод"></textarea></div>
+  <div class="dlg-f"><button class="btn" type="button" id="trCopy">Скопировать</button><button class="btn pri" type="button" id="trDl">Скачать Word</button></div>
+</form></dialog>
+
+<div id="toasts" role="status"></div>
+
+<script src="assets/lang.js"></script>
+<script src="assets/types.js"></script>
+<script src="assets/docx.js"></script>
+<script src="assets/ai.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/work.js"></script>
+</body>
+</html>
